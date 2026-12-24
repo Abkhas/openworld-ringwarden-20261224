@@ -61,9 +61,10 @@ export class Hud {
     $('dialogue').classList.remove('hidden');
   }
   hideDialogue() { $('dialogue').classList.add('hidden'); }
-  completeBanner(title, lit, tasksDone) {
+  completeBanner(title, lit, tasksDone, extra = '') {
     $('complete-title').textContent = title;
-    $('complete-tally').textContent = `DISTRICTS ${lit}/${COUNTS.districts} · TASKS ${tasksDone}/${COUNTS.tasks}`;
+    $('complete-tally').textContent =
+      `DISTRICTS ${lit}/${COUNTS.districts} · TASKS ${tasksDone}/${COUNTS.tasks}${extra}`;
     $('complete-banner').classList.remove('hidden');
   }
   hideComplete() { $('complete-banner').classList.add('hidden'); }
@@ -110,7 +111,7 @@ export class Hud {
   }
 
   drawCompass(heading, objectiveBearing) {
-    const g = this.compass, W = 420, H = 34;
+    const g = this.compass, W = 360, H = 32;
     g.clearRect(0, 0, W, H);
     g.fillStyle = 'rgba(22,19,38,0.78)';
     g.beginPath(); g.roundRect(0, 0, W, H, 8); g.fill();
@@ -119,7 +120,7 @@ export class Hud {
     g.textAlign = 'center'; g.textBaseline = 'middle';
     for (let deg = -90; deg <= 90; deg += 7.5) {
       const world = heading + deg * Math.PI / 180;
-      const x = W / 2 + deg * 2.15;
+      const x = W / 2 + deg * 1.85;
       const card = Math.round(((world * 180 / Math.PI) % 360 + 360) % 360 / 45);
       const nearCard = Math.abs(((world * 180 / Math.PI) % 45 + 45) % 45) < 4 || Math.abs(((world * 180 / Math.PI) % 45 + 45) % 45 - 45) < 4;
       if (nearCard) {
@@ -135,7 +136,7 @@ export class Hud {
       let rel = objectiveBearing - heading;
       while (rel > Math.PI) rel -= Math.PI * 2;
       while (rel < -Math.PI) rel += Math.PI * 2;
-      const x = W / 2 + Math.max(-92, Math.min(92, rel * 180 / Math.PI)) * 2.15;
+      const x = W / 2 + Math.max(-92, Math.min(92, rel * 180 / Math.PI)) * 1.85;
       g.fillStyle = '#7fe3c0';
       g.beginPath();
       g.moveTo(x, 5); g.lineTo(x + 6, 13); g.lineTo(x, 21); g.lineTo(x - 6, 13);
@@ -146,7 +147,7 @@ export class Hud {
   }
 
   drawMinimap(state) {
-    const g = this.minimap, S = 168, c = S / 2;
+    const g = this.minimap, S = 142, c = S / 2;
     g.clearRect(0, 0, S, S);
     g.save();
     g.beginPath(); g.arc(c, c, c - 2, 0, Math.PI * 2); g.clip();
@@ -262,7 +263,7 @@ export class Hud {
       const a = districtCentre(d) + state.ringRot[d.ring];
       const r = ring.radius * scale;
       const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
-      g.font = 'bold 15.5px Georgia';
+      g.font = 'bold 17px Georgia';
       g.fillStyle = 'rgba(20,17,34,0.72)';
       const w = g.measureText(d.name).width + 12;
       g.beginPath(); g.roundRect(x - w / 2, y - 11, w, 21, 6); g.fill();
@@ -288,51 +289,64 @@ export class Hud {
     g.beginPath(); g.roundRect(px - 18, 26, 258, H - 52, 14); g.fill();
     g.strokeStyle = '#c9962e'; g.lineWidth = 2; g.stroke();
     g.textAlign = 'left';
-    g.fillStyle = '#ffd76e'; g.font = 'bold 27px Georgia';
-    g.fillText('VESSAL', px, 66);
-    g.fillStyle = '#ffe9bd'; g.font = '15.5px Georgia';
-    g.fillText('The ring-city · festival watch', px, 90);
-    g.fillStyle = '#bfe8d8'; g.font = 'bold 16px Georgia';
-    g.fillText(`DISTRICTS LIT ${state.litCount}/${COUNTS.districts}`, px, 126);
-    g.fillText(`TASKS ${state.tasksDone}/${COUNTS.tasks} · COAL ${state.coal}`, px, 150);
-    g.fillStyle = '#ffe9bd'; g.font = '14.5px Georgia';
+    g.fillStyle = '#ffd76e'; g.font = 'bold 30px Georgia';
+    g.fillText('VESSAL', px, 68);
+    g.fillStyle = '#ffe9bd'; g.font = '16px Georgia';
+    g.fillText('The ring-city · festival watch', px, 93);
+    g.fillStyle = '#bfe8d8'; g.font = 'bold 19px Georgia';
+    g.fillText(`DISTRICTS LIT ${state.litCount}/${COUNTS.districts}`, px, 130);
+    g.fillText(`TASKS ${state.tasksDone}/${COUNTS.tasks} · COAL ${state.coal}`, px, 157);
+    g.fillStyle = '#ffe9bd'; g.font = '16px Georgia';
     const lines = [
-      `${COUNTS.rings} turning rings`, `${COUNTS.districts} named districts`,
-      `${COUNTS.landmarks} landmarks`, `${COUNTS.streets} streets`,
+      `${COUNTS.rings} turning rings · ${COUNTS.districts} districts`,
+      `${COUNTS.landmarks} landmarks · ${COUNTS.streets} streets`,
       `${COUNTS.trams} trams · ${COUNTS.crankStations} crank stations`,
       `${COUNTS.bellHours} bell hours`,
     ];
-    lines.forEach((t, i) => g.fillText(t, px, 186 + i * 24));
-    // legend
-    let ly = 348;
-    const legend = [
-      ['#e8b04b', 'Lit district'], ['#4a5478', 'Dark district — relight it'],
-      ['#ffd76e', 'Route ribbon'], ['#fff7e6', 'You, the Ringwarden'],
-      ['#26222e', 'Bramm’s toll-tram'], ['#fff3d9', '◆ Landmark'],
+    lines.forEach((t, i) => g.fillText(t, px, 190 + i * 26));
+    // Priced route planner: the three ways to the Vault, priced on the map.
+    let ly = 316;
+    g.fillStyle = '#ffb84d'; g.font = 'bold 16px Georgia';
+    g.fillText('ROUTE TO THE VAULT', px, ly); ly += 12;
+    const routes = [
+      ['CRANK 90°', '2 coal · 40s', true],
+      ['LONG STAIR', 'free · 3 min', false],
+      ['BRIBE SORN', '5 coal · now', false],
     ];
-    g.font = 'bold 14px Georgia'; g.fillStyle = '#ffb84d';
-    g.fillText('LEGEND', px, ly); ly += 24;
-    g.font = '14.5px Georgia';
+    for (const [name, price, hot] of routes) {
+      g.fillStyle = hot ? 'rgba(138,90,44,0.95)' : 'rgba(52,44,74,0.95)';
+      g.beginPath(); g.roundRect(px - 6, ly, 232, 44, 8); g.fill();
+      g.strokeStyle = hot ? '#ffd76e' : 'rgba(255,214,140,0.45)'; g.lineWidth = 1.6; g.stroke();
+      g.fillStyle = '#ffd76e'; g.font = 'bold 17px Georgia';
+      g.fillText(name, px + 6, ly + 20);
+      g.fillStyle = '#fff3d9'; g.font = 'bold 15px Georgia';
+      g.fillText(price, px + 6, ly + 38);
+      ly += 52;
+    }
+    // legend, compact
+    ly += 8;
+    const legend = [
+      ['#e8b04b', 'Lit district'], ['#4a5478', 'Dark — relight it'],
+      ['#fff7e6', 'You'], ['#26222e', 'Bramm’s toll-tram'],
+    ];
+    g.font = '15px Georgia';
     for (const [col, label] of legend) {
       g.fillStyle = col;
       g.beginPath(); g.arc(px + 8, ly - 5, 7, 0, Math.PI * 2); g.fill();
       g.strokeStyle = 'rgba(255,233,189,0.6)'; g.lineWidth = 1; g.stroke();
       g.fillStyle = '#ffe9bd'; g.fillText(label, px + 26, ly);
-      ly += 26;
+      ly += 25;
     }
-    g.fillStyle = '#ffb84d'; g.font = 'bold 15px Georgia';
-    g.fillText('Crank a ring and the', px, ly + 14);
-    g.fillText('map turns with the city.', px, ly + 36);
     g.fillStyle = '#c9b896'; g.font = '13.5px Georgia';
-    g.fillText('M — close map', px, H - 48);
+    g.fillText('M — close map · map turns with the city', px, H - 44);
     // title strip
     g.textAlign = 'left';
     g.fillStyle = 'rgba(22,19,38,0.88)';
     g.beginPath(); g.roundRect(24, 22, 430, 58, 12); g.fill();
     g.strokeStyle = 'rgba(255,214,140,0.55)'; g.lineWidth = 1.6; g.stroke();
-    g.fillStyle = '#ffd76e'; g.font = 'bold 24px Georgia';
+    g.fillStyle = '#ffd76e'; g.font = 'bold 27px Georgia';
     g.fillText('RING-MAP OF VESSAL', 44, 50);
-    g.fillStyle = '#ffe9bd'; g.font = '14.5px Georgia';
+    g.fillStyle = '#ffe9bd'; g.font = '15.5px Georgia';
     g.fillText('12 districts · 24 landmarks · route to the Festival Vault', 44, 71);
   }
 }

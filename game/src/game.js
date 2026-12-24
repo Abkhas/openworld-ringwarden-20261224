@@ -7,7 +7,7 @@
 import { Mesh, M, hex, rng } from './engine.js';
 import { RINGS, DISTRICTS, LANDMARKS, TASKS, TRAMS, CRANK_STATIONS, NPCS, METRES } from './data.js';
 import { buildWorld, districtCentre } from './world.js';
-import { person, warden, tram, crankWheel, crankLift, pigeon } from './actors.js';
+import { person, warden, tram, crankWheel, crankLift, pigeon, blobShadow } from './actors.js';
 import { Hud } from './hud.js';
 import { AudioEngine } from './audio.js';
 
@@ -372,7 +372,8 @@ export class Game {
       st.lit[relight] = true;
       this.hud.toast(`${DISTRICTS[relight].name} relights — windows wake gold!`, st.time, 4);
     }
-    this.hud.completeBanner(task.done, this.litCount(), st.tasksDone);
+    this.hud.completeBanner(task.done, this.litCount(), st.tasksDone,
+      ` · COAL ${st.coal} · LANTERNS ${st.lanterns}`);
     st.completeUntil = st.time + 4.2;
     this.audio.fanfare();
     this.burst([this.player.pos[0], this.player.pos[1] + 4, this.player.pos[2]], [0.5, 1, 0.8], 42);
@@ -696,14 +697,18 @@ export class Game {
     crankLift(m, ...polar(RINGS[2].radius + RINGS[2].width / 2 + 2, Math.PI * 1.5, RINGS[2].height), Math.PI / 2, 0.65 + Math.sin(t * 0.3) * 0.05);
     // signpost at the Market west junction (the priced fork)
     this.drawSignpost(m);
-    // trams
+    // trams (long shadows first, so bodies sit in the street)
     const creamPos = this.tramWorldPos(st.cream);
+    blobShadow(m, creamPos[0], creamPos[1] - 0.18, creamPos[2], 6.4, 2.6,
+      -(st.cream.angle + st.ringRot[st.cream.ring]));
     const creamYaw = st.cream.avenue ? -st.cream.avenue.angle
       : -(st.cream.angle + st.ringRot[st.cream.ring]) - Math.PI / 2;
     tram(m, creamPos[0], creamPos[1], creamPos[2], creamYaw, TRAMS[0], {
       driver: st.mode === 'tram' || !!this.shot, choir: st.taskIdx === 5 || this.shot === 'tram',
     });
     const brammPos = this.tramWorldPos(st.bramm);
+    blobShadow(m, brammPos[0], brammPos[1] - 0.18, brammPos[2], 6.4, 2.6,
+      st.bramm.avenue ? -st.bramm.avenue.angle + Math.PI / 2 : -(st.bramm.angle + st.ringRot[1]));
     tram(m, brammPos[0], brammPos[1], brammPos[2], st.bramm.avenue ? -st.bramm.avenue.angle : -(st.bramm.angle + st.ringRot[1]) - Math.PI / 2, TRAMS[1], {});
     // Bramm himself, black hat, on the rear platform
     person(m, brammPos[0], brammPos[1] + 1.5, brammPos[2], -(st.bramm.angle + st.ringRot[1]) + Math.PI / 2, {
@@ -717,6 +722,7 @@ export class Game {
       const a = c.angle + st.ringRot[c.ring];
       const p = polar(ring.radius + c.off, a, ring.height);
       const yaw = -a + (c.dir > 0 ? 0 : Math.PI);
+      blobShadow(m, p[0], p[1], p[2], 1.15, 0.8, yaw);
       person(m, p[0], p[1], p[2], yaw, {
         coat: c.coat, hat: c.hat, phase: c.phase, moving: true, pose: c.pose, scale: c.scale,
       });
@@ -738,6 +744,7 @@ export class Game {
       const p = polar(ring.radius + spot.off, a, ring.height);
       const npc = NPCS[spot.npc];
       const near = Math.hypot(p[0] - this.player.pos[0], p[2] - this.player.pos[2]) < 16;
+      blobShadow(m, p[0], p[1], p[2], 1.15, 0.8, -a);
       person(m, p[0], p[1], p[2], -a + Math.PI + Math.sin(t * 0.5 + spot.npc) * 0.2, {
         coat: npc.coat, hat: npc.hat, pose: near ? 'wave' : 'lantern', phase: t * 1.4 + spot.npc,
       });
@@ -765,6 +772,7 @@ export class Game {
     // the Ringwarden (hidden inside the tram while driving, driver shown there)
     if (st.mode !== 'tram' || this.shot === 'tram') {
       const p = this.player;
+      if (st.mode !== 'tram') blobShadow(m, p.pos[0], p.pos[1], p.pos[2], 1.5, 1.05, p.yaw);
       warden(m, p.pos[0], p.pos[1], p.pos[2], p.yaw, {
         pose: st.cranking !== null ? 'crank' : p.pose,
         phase: p.phase, moving: p.moving, crankAngle: st.crankSpin,
@@ -822,7 +830,7 @@ export class Game {
       const s = this.r.project(worldPos);
       if (!s) return;
       const dist = Math.hypot(worldPos[0] - this.player.pos[0], worldPos[2] - this.player.pos[2]);
-      if (s.x < 95 || s.x > innerWidth - 95 || s.y < 30 || s.y > innerHeight - 20) return;
+      if (s.x < 95 || s.x > innerWidth - 95 || s.y < 88 || s.y > innerHeight - 20) return;
       list.push({ id, x: s.x, y: s.y, html: html(Math.round(dist * METRES)), kind });
     };
     // Festival Vault + Clock-Spire: the horizon pulls
@@ -834,13 +842,26 @@ export class Game {
       add('spire', p, (d) => `◆ Clock-Spire <b>${d} m</b>`);
     }
     const brammPos = this.tramWorldPos(st.bramm);
+    const fwd = [cam.at[0] - cam.pos[0], cam.at[2] - cam.pos[2]];
+    const toB = [brammPos[0] - this.player.pos[0], brammPos[2] - this.player.pos[2]];
+    const ahead = fwd[0] * toB[0] + fwd[1] * toB[1] >= 0;
     add('bramm', [brammPos[0], brammPos[1] + 6.2, brammPos[2]],
-      (d) => `Bramm’s toll-tram <b>${d} m</b> ahead`, 'rival');
+      (d) => `Bramm’s toll-tram <b>${d} m</b> ${ahead ? 'ahead' : 'behind'}`, 'rival');
     const step = this.currentStep();
     const stepPos = this.stepWorldPos(step);
     if (stepPos && st.started && !this.shot) {
       add('objective', [stepPos[0], stepPos[1] + 6.4, stepPos[2]],
         (d) => `${TASKS[st.taskIdx].title} <b>${d} m</b>`, 'task');
+    }
+    // De-overlap labels: rival first, then vault, spire, objective.
+    const order = { bramm: 0, vault: 1, spire: 2, objective: 3 };
+    list.sort((a, b) => (order[a.id] ?? 9) - (order[b.id] ?? 9));
+    for (let i = 1; i < list.length; i++) {
+      for (let j = 0; j < i; j++) {
+        if (Math.abs(list[i].x - list[j].x) < 210 && Math.abs(list[i].y - list[j].y) < 40) {
+          list[i].y = list[j].y + 42;
+        }
+      }
     }
     // priced signpost boards when near the junction (or in the cover shot)
     const sp = this.signpostPos;
@@ -848,7 +869,7 @@ export class Game {
       const d = Math.hypot(sp[0] - this.player.pos[0], sp[2] - this.player.pos[2]);
       const s = this.r.project(sp);
       if (s && st.mode === 'foot' && (d < 46 || this.shot === 'cover')) {
-        this.hud.setSignpost({ x: s.x, y: s.y, scale: clamp(19 / Math.max(9, d), 0.5, 0.8) });
+        this.hud.setSignpost({ x: clamp(s.x, 170, innerWidth - 170), y: s.y, scale: clamp(17 / Math.max(9, d), 0.5, 0.72) });
       } else this.hud.setSignpost(null);
     }
     this.hud.setMarkers(list);
@@ -867,16 +888,35 @@ export class Game {
       st.coal = 7; st.lanterns = 3; st.bellMinutes = 462; st.clockHour = 17.8;
       st.cranking = 1; st.crankSpin = 0.7;
       st.ringAnim[1] = { from: st.ringRot[1] - 0.5, to: st.ringRot[1] + 0.5, t: 0.5, dur: 9999 };
-      this.player.pos = [-80, RINGS[1].height, 0.5];
+      this.player.pos = [-75.2, RINGS[1].height, 0.5];
       this.player.yaw = Math.atan2(10.4, 1);
       this.player.pose = 'crank';
       st.bramm.avenue = { angle: Math.PI, r: 49 }; // on the bridge street, ahead
       st.cream.angle = 2.2;
+      // Foreground life at the junction: townsfolk crossing the avenue,
+      // a crate-carrier at the kerb, pigeons low over the rails.
+      const junction = [
+        { angle: 0.055, off: -4.6, dir: 1, pose: 'carry' },
+        { angle: -0.045, off: 4.9, dir: -1, pose: 'walk' },
+        { angle: 0.11, off: 5.6, dir: 1, pose: 'walk' },
+        { angle: -0.1, off: -5.4, dir: -1, pose: 'carry' },
+        { angle: 0.17, off: -5.2, dir: 1, pose: 'walk' },
+      ];
+      junction.forEach((j, i) => {
+        const c = this.crowd[i];
+        c.ring = 1; c.angle = j.angle; c.off = j.off; c.dir = j.dir;
+        c.pose = j.pose; c.phase = 1.1 + i * 1.7; c.scale = 1.02;
+      });
+      this.pigeons.forEach((pg, i) => {
+        if (i < 5) { pg.r = 86 - i * 3.5; pg.a = Math.PI + 0.05 - i * 0.045; pg.h = 15.5 + i * 0.8; }
+      });
       const p = this.player.pos;
+      // Low, close, behind her shoulder: warden owns the left quarter,
+      // avenue + tram line + Bramm + Vault pull through the right.
       this.shotCam = {
-        pos: [p[0] - 13, p[1] + 6.6, p[2] + 3],
-        at: [p[0] + 52, p[1] + 4.6, p[2] - 12.5],
-        fov: 1.02,
+        pos: [p[0] - 9.6, p[1] + 4.8, p[2] + 2.5],
+        at: [p[0] + 46, p[1] + 4.3, p[2] - 7.5],
+        fov: 1.0,
       };
       this.shotHeading = Math.PI / 2;
         } else if (name === 'map') {
@@ -895,14 +935,14 @@ export class Game {
       st.coal = 9; st.lanterns = 4; st.bellMinutes = 318; st.clockHour = 18.35;
       st.lit[5] = true;
       st.cream = { ring: 1, angle: 0, speed: 0.1, avenue: { angle: Math.PI, r: 57 } };
-      st.bramm.angle = 2.9;
+      st.bramm.avenue = { angle: Math.PI, r: 38 }; // racing the same bridge, ahead
       this.choir.forEach((c, i) => { c.angle = -0.24 + i * 0.045; c.off = i % 2 ? 5.4 : 4.2; });
       const pos = this.tramWorldPos(st.cream);
       this.player.pos = [pos[0], pos[1] + 1.5, pos[2]];
       st.mode = 'tram';
       this.shotCam = {
-        pos: [pos[0] - 14, pos[1] + 6, pos[2] + 10.5],
-        at: [pos[0] + 26, pos[1] + 1.5, pos[2] - 7],
+        pos: [pos[0] - 16, pos[1] + 7.6, pos[2] + 11],
+        at: [pos[0] + 34, pos[1] + 1.2, pos[2] - 6],
         fov: 0.98,
       };
       this.shotHeading = Math.PI / 2;
@@ -923,15 +963,16 @@ export class Game {
       st.cream.angle = 2.4;
       const p = this.player.pos;
       this.shotCam = {
-        pos: [p[0] - 11, p[1] + 5.2, p[2] + 9.5],
-        at: [p[0] + 18, p[1] + 2.2, p[2] - 11],
+        pos: [p[0] - 10, p[1] + 4.4, p[2] + 7.5],
+        at: [p[0] + 17, p[1] + 2.4, p[2] - 9],
         fov: 0.98,
       };
       this.shotHeading = Math.PI / 2;
       st.completeUntil = 99999;
-      this.hud.completeBanner('The Lantern Street Wakes', 10, 6);
+      this.hud.completeBanner('The Lantern Street Wakes', 10, 6,
+        ` · COAL ${st.coal} · BELL 04:14`);
       this.hud.dialogue('Mira the Lamplighter',
-        'There — Tollgate windows waking gold, Warden. Bramm can toll an unlit street, but not this one. Two districts still dark, and the bell is listening.');
+        'There — Tollgate windows waking gold. Bramm can toll an unlit street, but not this one. Two districts still dark.');
     }
     this.refreshHud();
   }

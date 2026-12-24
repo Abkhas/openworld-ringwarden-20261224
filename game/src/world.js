@@ -18,11 +18,17 @@ export const districtCentre = (d) => {
 };
 
 function building(m, win, rand, x, z, baseY, ry, palette, roofCol, opts = {}) {
-  const w = 5 + rand() * 3.4, d = 5.5 + rand() * 2.5;
-  const floors = opts.low ? 2 : 2 + Math.floor(rand() * 3);
-  const h = floors * 2.9 + rand() * 1.2;
+  const w = 4.6 + rand() * 4.2, d = 5 + rand() * 3;
+  const floors = opts.low ? 2 + (rand() < 0.35 ? 1 : 0)
+    : 2 + Math.floor(rand() * 3) + (rand() < 0.14 ? 1 : 0);
+  const h = floors * 2.9 + rand() * 1.4;
   const wall = C(palette[Math.floor(rand() * palette.length)]);
-  const tinted = mixc(wall, C('#fff3d9'), rand() * 0.08);
+  const tinted = rand() < 0.5 ? mixc(wall, C('#fff3d9'), rand() * 0.14)
+    : mixc(wall, C('#8a5a3a'), rand() * 0.16);
+  // Roof colour drifts per house so a street never reads as stamped copies.
+  const roofAlt = ['#b5502e', '#8a4b2a', '#2e7d6b', '#4a5a7a', '#7a4a5a', '#a85838'][Math.floor(rand() * 6)];
+  const roofC = mixc(C(roofCol), C(roofAlt), rand() * 0.5);
+  roofCol = '#' + roofC.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
   m.box(x, baseY + h / 2, z, w, h, d, ry, tinted, { top: scalec(tinted, 0.9) });
   // plinth + cornice lines give the facade its read at distance
   m.box(x, baseY + 0.35, z, w + 0.3, 0.7, d + 0.3, ry, scalec(tinted, 0.72));
@@ -80,6 +86,33 @@ function building(m, win, rand, x, z, baseY, ry, palette, roofCol, opts = {}) {
   const dx = x + fwd[0] * (d / 2 + 0.07), dz = z + fwd[1] * (d / 2 + 0.07);
   const dp = (so, yo) => [dx + side[0] * so, baseY + yo, dz + side[1] * so];
   m.quad(dp(-0.55, 0), dp(0.55, 0), dp(0.55, 2.1), dp(-0.55, 2.1), C('#5d3a22'));
+  // Shopfront: painted sign board + striped awning over the ground floor.
+  if (rand() < 0.62) {
+    const signC = C(['#b5502e', '#2e7d6b', '#e8b04b', '#4a5a7a', '#7a4a8a'][Math.floor(rand() * 5)]);
+    m.quad(dp(-w * 0.36, 2.75), dp(w * 0.36, 2.75), dp(w * 0.36, 3.55), dp(-w * 0.36, 3.55), signC, 0.22);
+    const awn = (so, yo, fo) => [dx + side[0] * so + fwd[0] * fo, baseY + yo, dz + side[1] * so + fwd[1] * fo];
+    for (let i = 0; i < 5; i++) {
+      const s0 = -w * 0.4 + (w * 0.8 / 5) * i, s1 = -w * 0.4 + (w * 0.8 / 5) * (i + 1);
+      m.quad(awn(s0, 2.7, 0), awn(s1, 2.7, 0), awn(s1, 2.25, 1.25), awn(s0, 2.25, 1.25),
+        i % 2 ? C('#fff3d9') : signC);
+    }
+  }
+  // Balcony slab with rail on the second floor.
+  if (floors >= 3 && rand() < 0.4) {
+    const bx = x + fwd[0] * (d / 2 + 0.55), bz = z + fwd[1] * (d / 2 + 0.55);
+    m.box(bx, baseY + 4.55, bz, w * 0.62, 0.18, 1.1, ry, C('#8a6a45'));
+    const rp = (so, yo) => [bx + side[0] * so + fwd[0] * 0.5, baseY + yo, bz + side[1] * so + fwd[1] * 0.5];
+    m.quad(rp(-w * 0.31, 4.65), rp(w * 0.31, 4.65), rp(w * 0.31, 5.35), rp(-w * 0.31, 5.35), C('#3c3a44'));
+  }
+  // Dormer poking through the pitched roof.
+  if (rand() < 0.42) {
+    const off = (rand() - 0.5) * w * 0.4;
+    const px = x + side[0] * off + fwd[0] * d * 0.18, pz = z + side[1] * off + fwd[1] * d * 0.18;
+    m.box(px, baseY + h + 0.75, pz, 1.15, 1.5, 1.15, ry, tinted);
+    m.roof(px, baseY + h + 1.5, pz, 1.15, 0.75, 1.15, ry, C(roofCol));
+    const wp2 = (so, yo) => [px + side[0] * so + fwd[0] * 0.6, baseY + h + yo, pz + side[1] * so + fwd[1] * 0.6];
+    win.quad(wp2(-0.32, 0.45), wp2(0.32, 0.45), wp2(0.32, 1.15), wp2(-0.32, 1.15), C('#ffcf7a'), 0.9);
+  }
   return h;
 }
 
@@ -136,7 +169,7 @@ function bannerSpan(m, a, b, rand) {
     if (i <= n) {
       const mid = [(prev[0] + p[0]) / 2, (prev[1] + p[1]) / 2, (prev[2] + p[2]) / 2];
       const c = C(cols[Math.floor(rand() * cols.length)]);
-      m.tri([prev[0], prev[1] - 0.05, prev[2]], [p[0], p[1] - 0.05, p[2]], [mid[0], mid[1] - 1.05, mid[2]], c, 0.38);
+      m.tri([prev[0], prev[1] - 0.05, prev[2]], [p[0], p[1] - 0.05, p[2]], [mid[0], mid[1] - 0.8, mid[2]], c, 0.38);
     }
     prev = p;
   }
@@ -401,8 +434,69 @@ export function buildWorld() {
       statik.box(cx, ring.height + 0.06, cz, ring.width + 6, 0.14, 11, ry, C('#c9a876'));
       for (const off of [-1.6, 1.6]) {
         const px = cx + Math.cos(ry) * 0 + Math.sin(a) * off, pz = cz - Math.cos(a) * off;
-        statik.box(px, ring.height + 0.16, pz, ring.width + 6, 0.1, 0.34, ry, C('#5a5a66'));
+        statik.box(px, ring.height + 0.24, pz, ring.width + 6, 0.1, 0.34, ry, C('#5a5a66'));
       }
+      // Festival route carpet between the rails + gold chevrons pointing
+      // to the Vault: the road itself pulls you forward.
+      statik.box(cx, ring.height + 0.2, cz, ring.width + 6, 0.06, 3.4, ry, C('#9c3a2e'));
+      const perp = [-dir[1], dir[0]];
+      for (let s = -ring.width / 2; s <= ring.width / 2; s += 6.5) {
+        const bx = cx + dir[0] * s, bz = cz + dir[1] * s;
+        const tip = [bx - dir[0] * 1.7, ring.height + 0.27, bz - dir[1] * 1.7];
+        const b1 = [bx + dir[0] * 0.9 + perp[0] * 1.35, ring.height + 0.27, bz + dir[1] * 0.9 + perp[1] * 1.35];
+        const b2 = [bx + dir[0] * 0.9 - perp[0] * 1.35, ring.height + 0.27, bz + dir[1] * 0.9 - perp[1] * 1.35];
+        statik.tri(b1, b2, tip, C('#ffd76e'), 0.45);
+      }
+      // Paving joints across the avenue so the foreground is never blank.
+      for (let s = -ring.width / 2 - 2; s <= ring.width / 2 + 2; s += 4.4) {
+        statik.box(cx + dir[0] * s, ring.height + 0.17, cz + dir[1] * s,
+          0.42, 0.05, 10.6, ry, C('#a87f52'));
+      }
+      // Junction life where avenue meets ring street: stalls, crates,
+      // barrels, coal sacks, trees and a bunting span over the road.
+      for (const sideSign of [-1, 1]) {
+        const jx = cx + dir[0] * (sideSign * 11) + perp[0] * 10.4;
+        const jz = cz + dir[1] * (sideSign * 11) + perp[1] * 10.4;
+        stall(statik, rand, jx, jz, ring.height, -a + (sideSign > 0 ? Math.PI : 0));
+        const kx = cx - dir[0] * (sideSign * 8.5) - perp[0] * 8.2;
+        const kz = cz - dir[1] * (sideSign * 8.5) - perp[1] * 8.2;
+        statik.box(kx, ring.height + 0.55, kz, 1.15, 1.1, 1.15, rand() * 3, C('#a87f52'));
+        statik.box(kx + perp[0] * 1.3, ring.height + 0.5, kz + perp[1] * 1.3, 1.0, 1.0, 1.0, rand() * 3, C('#8a6a45'));
+        statik.cylinder(kx - perp[0] * 1.2, ring.height, kz - perp[1] * 1.2, 0.54, 1.3, 9, C('#8a5a3a'));
+        statik.box(kx + dir[0] * 1.6, ring.height + 0.45, kz + dir[1] * 1.6, 1.05, 0.9, 1.05, rand() * 3, C('#3a3430'), { taper: 0.72 });
+        tree(statik, rand, cx + dir[0] * (sideSign * 11) - perp[0] * 9.4,
+          cz + dir[1] * (sideSign * 11) - perp[1] * 9.4, ring.height, rand() < 0.45);
+      }
+      bannerSpan(statik,
+        [cx + perp[0] * 6.4 - dir[0] * 20, ring.height + 7.6, cz + perp[1] * 6.4 - dir[1] * 20],
+        [cx - perp[0] * 6.4 - dir[0] * 20, ring.height + 7.6, cz - perp[1] * 6.4 - dir[1] * 20], rand);
+      bannerSpan(statik,
+        [cx + perp[0] * 6.4 + dir[0] * 15, ring.height + 7.6, cz + perp[1] * 6.4 + dir[1] * 15],
+        [cx - perp[0] * 6.4 + dir[0] * 15, ring.height + 7.6, cz - perp[1] * 6.4 + dir[1] * 15], rand);
+    }
+    // Overhead tram wire down the whole avenue, pole to pole to the Vault.
+    const wirePts = [[24, 16.8], ...RINGS.map((r) => [r.radius, r.height]), [198, -1.2]];
+    for (let i = 0; i < wirePts.length - 1; i++) {
+      const [r0, y0] = wirePts[i], [r1, y1] = wirePts[i + 1];
+      const steps = 6;
+      let prev = [dir[0] * r0, y0 + 6.35, dir[1] * r0];
+      for (let s = 1; s <= steps; s++) {
+        const t = s / steps;
+        const p = [dir[0] * (r0 + (r1 - r0) * t),
+          y0 + (y1 - y0) * t + 6.35 - Math.sin(t * Math.PI) * 0.35,
+          dir[1] * (r0 + (r1 - r0) * t)];
+        statik.beam(prev, p, 0.035, C('#3c3a44'));
+        prev = p;
+      }
+    }
+    for (const ring of RINGS) {
+      const perp = [-dir[1], dir[0]];
+      const px = dir[0] * ring.radius + perp[0] * 6.3;
+      const pz = dir[1] * ring.radius + perp[1] * 6.3;
+      statik.cylinder(px, ring.height, pz, 0.11, 6.8, 5, C('#4a4038'));
+      statik.beam([px, ring.height + 6.6, pz],
+        [dir[0] * ring.radius, ring.height + 6.35, dir[1] * ring.radius], 0.06, C('#4a4038'));
+      statik.sphere(px, ring.height + 5.4, pz, 0.36, C('#ffcf7a'), { emissive: 1.0, seg: 7 });
     }
     // bridges between terraces
     const spans = [[0, 27, 15.2], [36, 63, null], [80, 108, null], [126, 156, null]];
@@ -412,7 +506,7 @@ export function buildWorld() {
       const r0 = radii[s * 2], r1 = radii[s * 2 + 1];
       const y0 = heights[s], y1 = heights[s + 1];
       const p0 = [dir[0] * r0, y0, dir[1] * r0], p1 = [dir[0] * r1, y1, dir[1] * r1];
-      statik.beam([p0[0], p0[1] - 0.4, p0[2]], [p1[0], p1[1] - 0.4, p1[2]], 4.6, C('#b8a888'));
+      statik.beam([p0[0], p0[1] - 1.5, p0[2]], [p1[0], p1[1] - 1.5, p1[2]], 1.5, C('#b8a888'));
       // deck planks + rails + lamp posts
       const steps = 7;
       for (let i = 0; i <= steps; i++) {

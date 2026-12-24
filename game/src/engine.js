@@ -177,7 +177,7 @@ void main(){
   vec3 n = normalize(vNor);
   float diff = max(dot(n, uSun), 0.0);
   float hemi = 0.5 + 0.5 * n.y;
-  vec3 light = vec3(0.46, 0.45, 0.54) * hemi + vec3(1.05, 0.80, 0.56) * diff;
+  vec3 light = vec3(0.38, 0.38, 0.48) * hemi + vec3(1.22, 0.86, 0.56) * diff;
   vec3 col = vCol.rgb * uTint * (light + vCol.a * 1.6);
   float d = distance(uCam, vWorld);
   float f = smoothstep(uFogNear, uFogFar, d);
@@ -195,11 +195,11 @@ uniform vec3 uSunDir;
 void main(){
   vec3 dir = normalize(uFwd + uRight * vXY.x * uTan.x + uUp * vXY.y * uTan.y);
   float h = clamp(dir.y, -0.08, 1.0);
-  vec3 horizon = vec3(0.96, 0.78, 0.60);
-  vec3 mid = vec3(0.48, 0.55, 0.82);
-  vec3 zenith = vec3(0.18, 0.28, 0.62);
-  vec3 col = mix(horizon, mid, smoothstep(0.0, 0.045, h));
-  col = mix(col, zenith, smoothstep(0.07, 0.5, h));
+  vec3 horizon = vec3(0.98, 0.72, 0.48);
+  vec3 mid = vec3(0.42, 0.52, 0.82);
+  vec3 zenith = vec3(0.14, 0.24, 0.60);
+  vec3 col = mix(horizon, mid, smoothstep(0.0, 0.03, h));
+  col = mix(col, zenith, smoothstep(0.045, 0.42, h));
   float sun = max(dot(dir, uSunDir), 0.0);
   col += vec3(1.0, 0.62, 0.30) * pow(sun, 90.0) * 0.9;
   col += vec3(1.0, 0.75, 0.45) * pow(sun, 8.0) * 0.28;
@@ -253,8 +253,8 @@ export class Renderer {
     this.skyBuf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.skyBuf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
-    this.sunDir = norm3([-0.55, 0.38, -0.74]);
-    this.fog = [0.82, 0.66, 0.62];
+    this.sunDir = norm3([-0.55, 0.34, -0.74]);
+    this.fog = [0.78, 0.60, 0.56];
     this.resize();
   }
   resize() {
@@ -293,7 +293,7 @@ export class Renderer {
     const gl = this.gl;
     this.resize();
     this.cam = cam;
-    this.proj = M.persp(cam.fov, this.aspect, 0.1, 900);
+    this.proj = M.persp(cam.fov, this.aspect, 0.5, 900);
     this.view = M.look(cam.pos, cam.at, [0, 1, 0]);
     this.vp = M.mul(this.proj, this.view);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);

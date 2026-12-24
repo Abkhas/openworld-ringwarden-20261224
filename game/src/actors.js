@@ -95,13 +95,29 @@ export function person(m, x, y, z, yaw, o = {}) {
 }
 
 // The Ringwarden: teal hat, mustard coat, red scarf, satchel, lantern staff.
+// Built hero-large (scale 1.26) so she owns a quarter of the cover frame.
 export function warden(m, x, y, z, yaw, o = {}) {
   return person(m, x, y, z, yaw, {
     coat: '#e8a83a', hat: '#1f6b6b', hatBand: '#b5502e', scarf: '#b5502e',
     trousers: '#3f4a5a', satchel: true, hair: '#3a2a1c',
     pose: o.pose ?? 'lantern', phase: o.phase ?? 0, moving: o.moving,
-    crankAngle: o.crankAngle, scale: 1.12,
+    crankAngle: o.crankAngle, scale: 1.26,
   });
+}
+
+// Long golden-hour blob shadow, stretched away from the low sun so actors
+// and trams sit IN the street instead of floating over a flat wash.
+export function blobShadow(m, x, y, z, rx, rz, yaw = 0) {
+  const c = Math.cos(yaw), sn = Math.sin(yaw);
+  const ox = rx * 0.55, oz = rz * 0.4; // sun is north-west: shadows fall south-east
+  const P = (lx, lz) => [x + ox + lx * c + lz * sn, y + 0.17, z + oz - lx * sn + lz * c];
+  const col = hex('#6e4a30');
+  const pts = [];
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    pts.push(P(Math.cos(a) * rx, Math.sin(a) * rz));
+  }
+  for (let i = 1; i < 9; i++) m.tri(pts[0], pts[i + 1], pts[i], col);
 }
 
 // A ring tram: body, glowing window band, roof, pantograph, wheels, bell.
