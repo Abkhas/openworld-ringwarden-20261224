@@ -11,10 +11,10 @@ html,body{width:100%;height:100%;overflow:hidden;background:#2b3a67;font-family:
 .marker.task .pill{background:rgba(20,44,40,.88);border-color:#7fe3c0;color:#d8ffef}
 .marker .diamond{width:9px;height:9px;margin:3px auto 0;background:#ffd76e;transform:rotate(45deg);box-shadow:0 0 8px #ffd76e}
 .marker.rival .diamond{background:#ff9d45;box-shadow:0 0 8px #ff9d45}
-#signpost{position:absolute;transform:translate(-50%,-50%) rotate(-1.2deg);pointer-events:none;width:252px}
+#signpost{position:absolute;transform:translate(-50%,-50%) rotate(-1.2deg);pointer-events:none;width:272px}
 #signpost .board{background:linear-gradient(180deg,#7a4b26,#5d3719);border:2px solid #3c2310;border-radius:6px;
   padding:5px 10px 6px;margin:4px 0;box-shadow:0 4px 14px rgba(0,0,0,.45);color:#ffe9bd}
-#signpost .board h4{font-size:16px;letter-spacing:.06em;color:#ffd76e}
+#signpost .board h4{font-size:15.5px;white-space:nowrap;letter-spacing:.06em;color:#ffd76e}
 #signpost .board p{font-size:13.5px;color:#fff3d9}
 #signpost .board.hot{border-color:#ffd76e;background:linear-gradient(180deg,#8a5a2c,#6b421f)}
 #hud{position:absolute;inset:0;pointer-events:none}

@@ -466,6 +466,20 @@ export function buildWorld() {
       const [x, , z] = polar(rOut - 0.7, a, 0);
       m.box(x, ring.height + 0.55, z, 0.32, 1.1, 0.32, -a, C('#e8dcc0'));
     }
+    // overhead tram wires on poles, following the street curve
+    for (let i = 0; i < 40; i++) {
+      const a1 = (i / 40) * Math.PI * 2, a2 = ((i + 1) / 40) * Math.PI * 2;
+      const p1 = polar(ring.radius, a1, ring.height + 6.3);
+      const p2 = polar(ring.radius, a2, ring.height + 6.3);
+      const mid = polar(ring.radius, (a1 + a2) / 2, ring.height + 6.05);
+      m.beam(p1, mid, 0.035, C('#3c3a44'));
+      m.beam(mid, p2, 0.035, C('#3c3a44'));
+      if (i % 4 === 0) {
+        const [px, , pz] = polar(ring.radius + 6.9, a1, 0);
+        m.cylinder(px, ring.height, pz, 0.1, 6.6, 5, C('#4a4038'));
+        m.beam([px, ring.height + 6.5, pz], p1, 0.06, C('#4a4038'));
+      }
+    }
     // rotating bridge stub: swings with the ring, aligns with fixed bridges
     for (let b = 0; b < 4; b++) {
       const a = b * Math.PI / 2;

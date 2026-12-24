@@ -752,7 +752,7 @@ export class Game {
     }
     // objective beacon
     const stepPos = this.stepWorldPos(this.currentStep());
-    if (stepPos && st.started) {
+    if (stepPos && st.started && !this.shot) {
       const bob = Math.sin(t * 2.6) * 0.5;
       m.sphere(stepPos[0], stepPos[1] + 4.6 + bob, stepPos[2], 0.55, hex('#7fe3c0'), { emissive: 1.1, seg: 9 });
       m.cylinder(stepPos[0], stepPos[1], stepPos[2], 0.16, 4.2, 6, hex('#7fe3c0'), { emissive: 0.7 });
