@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RINGWARDEN — turn the Market Ring 90° or Bramm's toll-tram takes the Festival Vault first</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="markers"></div>
+<div id="hud">
+  <div id="quest" class="panel">
+    <div id="quest-kicker">TASK 4/9</div>
+    <div id="quest-title">Hang the Market lanterns</div>
+    <div id="quest-sub">▸ Crank the Market Ring to the lantern street</div>
+    <div id="quest-dots"></div>
+    <div id="quest-lit">Districts lit 9/12</div>
+  </div>
+  <div id="compass-wrap">
+    <canvas id="compass" width="420" height="34"></canvas>
+    <div id="counter">07:42 TO THE FESTIVAL BELL — 3 DISTRICTS DARK</div>
+  </div>
+  <div id="minimap-wrap">
+    <canvas id="minimap" width="168" height="168"></canvas>
+    <div id="bellclock">17:48 · Golden hour — Vessal</div>
+  </div>
+  <div id="resources" class="panel">
+    <div id="coal">◆ Coal <b id="coal-n">7</b> &nbsp;·&nbsp; Lanterns <b id="lant-n">3</b></div>
+    <div id="stamina"><i id="stamina-fill"></i></div>
+    <div id="mode-line">On foot · Market Ring</div>
+  </div>
+  <div id="controls">WASD move · Mouse look · E crank / talk / drive · M ring-map · H help</div>
+  <div id="prompt"></div>
+  <div id="toast"></div>
+  <div id="dialogue" class="hidden">
+    <div id="dlg-name">Mira the Lamplighter</div>
+    <div id="dlg-text"></div>
+    <div id="dlg-hint">E — continue</div>
+  </div>
+  <div id="complete-banner" class="hidden">
+    <div id="complete-kicker">TASK COMPLETE</div>
+    <div id="complete-title">The Lantern Street Wakes</div>
+    <div id="complete-tally">DISTRICTS 10/12 · TASKS 6/9</div>
+  </div>
+</div>
+<canvas id="mapscreen" class="hidden" width="1024" height="640"></canvas>
+<div id="title-screen" class="hidden">
+  <h1>RINGWARDEN</h1>
+  <p class="tag">Turn the Market Ring 90° — or Bramm's toll-tram takes the Festival Vault first.</p>
+  <p class="sub">4 turning rings · 12 named districts · 24 landmarks · 36 streets · 9 festival tasks · 3 trams · 8 crank stations · 12 bell hours</p>
+  <p class="how">Walk the ring streets, crank whole districts around, drive the cream tram across bridges you align,
+  ride the crank-lifts between rings, and relight all 12 districts before the festival bell — and before Bramm.</p>
+  <p class="keys">WASD move · mouse drag look · Shift sprint · E interact · M ring-map · H help</p>
+  <button id="start-btn">Begin the festival watch</button>
+</div>
+<div id="end-screen" class="hidden">
+  <h1 id="end-title">THE BELL RINGS</h1>
+  <p id="end-text"></p>
+  <p id="end-stats"></p>
+  <button id="restart-btn">Play again (R)</button>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
